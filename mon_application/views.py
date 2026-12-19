@@ -10,6 +10,8 @@ from .forms import EtablissementModelForm
 
 
 
+
+
 def etablissement_list(request):
     etablissements = Etablissement.objects.select_related('categorie')
     return render(request, 'etablissement_list.html', {'etablissements': etablissements})
@@ -22,6 +24,11 @@ def detail_etablissement(request, id):
 
 def home(request):
     return render(request, 'home.html')
+
+
+def carte(request):
+    return render(request, 'carte.html')
+
 
 """def creer_etablissement(request):
     if request.method == 'POST':

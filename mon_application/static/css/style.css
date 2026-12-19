@@ -105,3 +105,18 @@ ul {
     font-weight: bold;
 }
 
+/* PAGE CARTE */
+.map-page {
+    max-width: 1200px;
+    margin: 30px auto;
+    padding: 0 20px;
+}
+
+.map-canvas {
+    height: 70vh;
+    min-height: 350px;
+    background: white;
+    border: 1px solid #E5EAF0;
+    border-radius: 14px;
+}
+
