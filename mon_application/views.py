@@ -67,4 +67,5 @@ def geojson_data(request):
         })
 
     return JsonResponse(geojson,json_dumps_params={
-        'ensure_ascii': False})
+        'ensure_ascii': True})
+    

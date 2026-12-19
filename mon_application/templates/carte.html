@@ -12,12 +12,11 @@
     {% leaflet_js %}
     {% leaflet_css %}
     <script src="{% static 'js/map.js' %}"></script>
-    
 {% endblock %}
 
 
 {% block content %}
-    <div style="width: 100%; height: 500px;">
+    <div style="width: 100%; height: 600px;">
         <h1>Carte</h1>
         {% leaflet_map "Map_thies" %}
     </div>
