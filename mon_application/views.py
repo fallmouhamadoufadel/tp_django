@@ -1,13 +1,10 @@
-from pyexpat import features  # noqa: F401
+from json import loads
 
-from django.contrib.gis import geometry  # noqa: F401
-from django.core.serializers import json  # noqa: F401
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
-from mon_application.models import Etablissement
-
-from .forms import EtablissementForm, EtablissementModelForm  # noqa: F401
+from .forms import EtablissementModelForm
+from .models import Commune, Etablissement
 
 
 def etablissement_list(request):
@@ -28,44 +25,55 @@ def carte(request):
     return render(request, 'carte.html')
 
 def creer_etablissement(request):
-    if request.method =='POST':
-        form= EtablissementModelForm(request.POST)
+    if request.method == 'POST':
+        form = EtablissementModelForm(request.POST)
         if form.is_valid():
-            etablissement=form.save()  # noqa: F841
+            form.save()
             return redirect('etablissement_list')
     else:
-        form=EtablissementModelForm()
+        form = EtablissementModelForm()
 
-    return render(request,'creer_etablissement.html', {'form':form})
+    return render(request, 'creer_etablissement.html', {'form': form})
 
 def geojson_data(request):
-    geojson={
+    geojson = {
         'type': 'FeatureCollection',
         'features': []
     }
-    etablissements = Etablissement.objects.select_related('categorie').all()
+    etablissements = Etablissement.objects.select_related('categorie').exclude(geom__isnull=True)
 
     for eta in etablissements:
         geojson['features'].append({
             'type': 'Feature',
-            'geometry': {
-                'type': 'Point',
-                'properties': {
-                    'nom': eta.nom,
-                    'categorie_nom ': eta.categorie.nom,
-                },
-            
+            'properties': {
+                'nom': eta.nom,
+                'categorie_nom': eta.categorie.nom,
+            },
             'geometry': {
                 'type': 'Point',
                 'coordinates': [
-                    eta.geom.x, 
+                    eta.geom.x,
                     eta.geom.y
-                    ],
+                ],
             }
-            
-        },
+        })
+    return JsonResponse(geojson, json_dumps_params={'ensure_ascii': False})
+    
+def geojson_communes(request):
+    geojson = {
+        'type': 'FeatureCollection',
+        'features': []
+    }
+
+    communes = Commune.objects.exclude(poly__isnull=True)
+
+    for commune in communes:
+        geojson['features'].append({
+            'type': 'Feature',
+            'properties': {
+                'nom': commune.nom,
+            },
+            'geometry': loads(commune.poly.geojson),
         })
 
-    return JsonResponse(geojson,json_dumps_params={
-        'ensure_ascii': True})
-    
+    return JsonResponse(geojson, json_dumps_params={'ensure_ascii': False})

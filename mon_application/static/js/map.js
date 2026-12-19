@@ -1,200 +1,153 @@
-const data = {
-  "type": "FeatureCollection",
-  "features": [
-    {
-      "type": "Feature",
-      "properties": {
-        "nom": "Bubliotheque"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -16.9636198,
-          14.7911597
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "nom": "UFR SES"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -16.9621571,
-          14.7916412
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "nom": "Laboratoire"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -16.9611829,
-          14.7921433
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "nom": "Rectorat"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -16.960079,
-          14.791472
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "nom": "Bloc Administration URF SI"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -16.9610645,
-          14.7913308
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "nom": "Bloc pedagogique UFR SI"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -16.9616971,
-          14.7907721
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "nom": "Pedagogique IUT"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -16.9623906,
-          14.790431
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "nom": "Amphi UIT"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -16.9626522,
-          14.7902134
-        ]
-      }
-    }
-  ]
+const URL_ETABLISSEMENTS = "/mon_application/geojson_data";
+const URL_COMMUNES = "/mon_application/geojson_communes";
+
+const COULEURS = {
+    "Hôpital public": "#e92525",
+    "Hôpital privé": "#e92525",
+    "Centre de santé": "#247bcc",
+    "Poste de santé": "#1cdd46",
+    "Centre médico social": "#9E9E9E"
+};
+const COULEUR_DEFAUT = "#2b4d63";
+
+const LEGENDE_ETABLISSEMENTS = [
+    { libelle: "Hôpital", couleur: "#e92525" },
+    { libelle: "Centre de santé", couleur: "#247bcc" },
+    { libelle: "Poste de santé", couleur: "#1cdd46" },
+    { libelle: "Centre médico social", couleur: "#9E9E9E" }
+];
+
+const getColorByType = (type) => COULEURS[type] || COULEUR_DEFAUT;
+
+const styleEtablissement = (feature) => ({
+    radius: 7,
+    fillColor: getColorByType(feature.properties.categorie_nom),
+    weight: 2,
+    opacity: 1,
+    color: "black",
+    dashArray: "3",
+    fillOpacity: 0.9
+});
+
+const styleCommune = () => ({
+    fillColor: "#f3e9c6",
+    fillOpacity: 0.35,
+    color: "#5a4a1a",
+    weight: 1.5,
+    opacity: 1
+});
+
+const styleCommuneSurvol = {
+    fillColor: "#ffd54f",
+    fillOpacity: 0.6,
+    color: "#000",
+    weight: 3
 };
 
-const legend = L.control({ position: 'bottomright' });
+function creerLegende() {
+    const legende = L.control({ position: "bottomright" });
 
-legend.onAdd = function (map) {
+    legende.onAdd = function () {
+        const div = L.DomUtil.create("div", "info legend");
+        div.style.background = "white";
+        div.style.padding = "8px 10px";
+        div.style.borderRadius = "6px";
+        div.style.boxShadow = "0 0 6px rgba(0,0,0,.3)";
+        div.style.lineHeight = "1.6";
 
-    const div = L.DomUtil.create('div', 'info legend');
+        let html = `<h4 style="margin:0 0 6px 0;">Établissements sanitaires</h4>`;
 
-    const couleurs = {
-        "Hôpital": "#e92525",
-        "Centre de santé": "#247bcc",
-        "Poste de santé": "#1cdd46",
-        "Centre médico social": "#9E9E9E"
+        LEGENDE_ETABLISSEMENTS.forEach(({ libelle, couleur }) => {
+            html += `
+                <div>
+                    <span style="display:inline-block;width:12px;height:12px;
+                                 border-radius:50%;background:${couleur};
+                                 border:1px solid #000;margin-right:8px;
+                                 vertical-align:middle;"></span>
+                    ${libelle}
+                </div>`;
+        });
+
+        html += `
+            <h4 style="margin:10px 0 6px 0;">Limites</h4>
+            <div>
+                <span style="display:inline-block;width:14px;height:14px;
+                             background:#f3e9c6;border:1.5px solid #5a4a1a;
+                             margin-right:8px;vertical-align:middle;"></span>
+                Communes
+            </div>`;
+
+        div.innerHTML = html;
+        return div;
     };
 
-    div.innerHTML = "<h4>Établissements sanitaires</h4>";
+    return legende;
+}
 
-    for (const categorie in couleurs) {
+function chargerGeoJSON(url) {
+    return fetch(url).then((response) => {
+        if (!response.ok) {
+            throw new Error(`Erreur HTTP ${response.status} sur ${url}`);
+        }
+        return response.json();
+    });
+}
 
-        div.innerHTML += `
-            <div style={background:"white"}>
-                <span style="
-                    display:inline-block;
-                    width:12px;
-                    height:12px;
-                    border-radius:50%;
-                    background:${couleurs[categorie]};
-                    margin-right:8px;
-                "></span>
-                ${categorie}
-            </div>
-        `;
-    }
-
-    return div;
-};
-
-
-////////////////////////////////////////////////////
-// Helper functions
-const getColorByType = (type) => {
-    const colors = {
-        'Hôpital privé': '#e92525',
-        'Hôpital public': '#e92525',
-        'Centre de santé': '#247bcc',
-        'Poste de santé': '#1cdd46',
-        'Centre médico social': '#9E9E9E'
-    };
-    return colors[type] || '#2b4d63';
-};
-
-const styleFunction = (feature) => {
-    return {
-        fillColor: getColorByType(feature.properties.categorie_nom),
-        weight: 2,
-        opacity: 1,
-        color: 'black',
-        dashArray: '3',
-        fillOpacity: 0.9
-    };
-};
-
-//const etablissements = JSON.parse(document.getElementById('etablissements').textContent);
-
-window.addEventListener('map:init', function(e) {
-    const map = e.detail.map;
+window.addEventListener("map:init", function (event) {
+    const map = event.detail.map;
     const lc = map.layerscontrol;
 
-    // Initialisation de la carte
-    fetch("/mon_application/geojson_data/")
-    .then(response => {
-      if (!response.ok) throw new Error("Erreur HTTP");
-      return response.json();
-    })
-    .then(data => {
-      const etaBlissement = L.geoJSON(data,{
-                pointToLayer(feature, latlng) {
-                    return L.circleMarker(latlng, styleFunction(feature));
-                    },
-                onEachFeature: function (feature, layer) {
-                    const nom = feature.properties.nom;
-                    layer.bindPopup(`<b>${nom}</b>`);
-                }
-    });
-        etaBlissement.addTo(map)
-        lc.addOverlay(etaBlissement, 'Établissements');
-        map.fitBounds(etaBlissement.getBounds()); 
-        legend.addTo(map);
+    map.createPane("panneauCommunes");
+    map.getPane("panneauCommunes").style.zIndex = 350;
 
-        })
-                
+    Promise.all([
+        chargerGeoJSON(URL_COMMUNES),
+        chargerGeoJSON(URL_ETABLISSEMENTS)
+    ])
+    .then(([dataCommunes, dataEtablissements]) => {
+        let coucheCommunes;
+        coucheCommunes = L.geoJSON(dataCommunes, {
+            pane: "panneauCommunes",
+            style: styleCommune,
+            onEachFeature: function (feature, layer) {
+                const nom = feature.properties.nom;
+
+                layer.bindPopup(`<b>Commune : ${nom}</b>`);
+                layer.bindTooltip(nom, { sticky: true });
+
+                layer.on({
+                    mouseover: (ev) => {
+                        ev.target.setStyle(styleCommuneSurvol);
+                        ev.target.bringToFront();
+                    },
+                    mouseout: (ev) => coucheCommunes.resetStyle(ev.target)
+                });
+            }
+        });
+
+        const coucheEtablissements = L.geoJSON(dataEtablissements, {
+            pointToLayer: (feature, latlng) =>
+                L.circleMarker(latlng, styleEtablissement(feature)),
+            onEachFeature: function (feature, layer) {
+                const { nom, categorie_nom } = feature.properties;
+                layer.bindPopup(`<b>${nom}</b><br>${categorie_nom}`);
+            }
+        });
+
+        coucheCommunes.addTo(map);
+        coucheEtablissements.addTo(map);
+
+        lc.addOverlay(coucheCommunes, "Communes");
+        lc.addOverlay(coucheEtablissements, "Établissements");
+
+        const emprise = coucheCommunes.getBounds();
+        if (emprise.isValid()) {
+            map.fitBounds(emprise);
+        }
+
+        creerLegende().addTo(map);
+    })
+    .catch((err) => {
+        console.error("Chargement de la carte impossible :", err);
     });
+});
