@@ -3,12 +3,16 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+    {% load leaflet_tags %}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}App Santé Thiès{% endblock %}</title>
     <link rel="stylesheet" type="text/css" href="{% static 'css/style.css' %}">
     {% bootstrap_css %}
     {% bootstrap_javascript %}
+    {% block head %}
+    {% endblock %}
+
 </head>
 <body>
     <nav class="navbar">
